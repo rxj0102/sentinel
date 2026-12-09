@@ -17,7 +17,7 @@ from sentinel.data.quarantine import quarantine_prices
 from sentinel.data.schemas import PriceSchema
 from sentinel.data.sources import fetch
 from sentinel.data.storage import write_table
-from sentinel.data.universe import reconstruct_members_at
+from sentinel.data.universe import apply_renames, clean_ticker, reconstruct_members_at
 from sentinel.logging import get_logger
 
 log = get_logger("rebuild")
@@ -47,6 +47,8 @@ def rebuild(
 ) -> None:
     ts = pd.Timestamp(start)
     current, changes, html = fetch.fetch_wikipedia_sp500()
+    current = [t for t in (clean_ticker(c) for c in current) if isinstance(t, str)]
+    changes = apply_renames(changes)
     raw_dir.mkdir(parents=True, exist_ok=True)
     (raw_dir / "wikipedia_sp500.html").write_text(html)
     initial, tickers = build_universe(current, changes, ts)

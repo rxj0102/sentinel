@@ -4,6 +4,54 @@ from __future__ import annotations
 
 import pandas as pd
 
+# Companies that entered the index under one ticker and later changed it. The public change log
+# records the ticker in use on the day of each change and never records the rename itself, so
+# rolling back from today's list would keep the new ticker as a member before the company joined
+# and never see the old one. Each entry maps a ticker as written in the change log to the
+# ticker the same company used later, which is the one the price source knows. applies_before
+# is set only where the old ticker was later reused by another share class.
+# (old ticker, new ticker, applies to change log rows dated before this day or None)
+TICKER_RENAMES: tuple[tuple[str, str, str | None], ...] = (
+    ("LUK", "JEF", None),  # Leucadia National, later Jefferies Financial Group
+    ("TSO", "ANDV", None),  # Tesoro, later Andeavor
+    ("JEC", "J", None),  # Jacobs Engineering, later Jacobs Solutions
+    ("COG", "CTRA", None),  # Cabot Oil and Gas, later Coterra Energy
+    ("HRS", "LHX", None),  # Harris, later L3Harris
+    ("PCLN", "BKNG", None),  # Priceline, later Booking Holdings
+    ("JOYG", "JOY", None),  # Joy Global
+    ("DLPH", "APTV", None),  # Delphi Automotive, later Aptiv
+    ("KORS", "CPRI", None),  # Michael Kors, later Capri Holdings
+    ("FB", "META", None),  # Facebook, later Meta Platforms
+    ("RE", "EG", None),  # Everest Re, later Everest Group
+    ("FLT", "CPAY", None),  # FleetCor, later Corpay
+    ("CDAY", "DAY", None),  # Ceridian, later Dayforce
+    ("SATS", "ECHO", None),  # EchoStar
+    ("UA", "UAA", "2016-12-07"),  # Under Armour class A, before the share class swap
+    ("UA.C", "UA", None),  # Under Armour class C, UA after the swap
+)
+
+
+def clean_ticker(t: object) -> object:
+    """Strip whitespace and stray table characters (the change log has entries like ALLE |)."""
+    if not isinstance(t, str):
+        return t
+    out = t.replace("|", "").strip()
+    return out or None
+
+
+def apply_renames(changes: pd.DataFrame) -> pd.DataFrame:
+    """Rewrite change log tickers to the ticker each company used later (see TICKER_RENAMES)."""
+    out = changes.copy()
+    for col in ("added", "removed"):
+        out[col] = out[col].map(clean_ticker).astype("object")
+        for old, new, before in TICKER_RENAMES:
+            hit = out[col] == old
+            if before is not None:
+                hit &= out["date"] < pd.Timestamp(before)
+            out.loc[hit, col] = new
+        out[col] = out[col].where(out[col].notna(), None)
+    return out
+
 
 def reconstruct_members_at(
     current: set[str], changes: pd.DataFrame, as_of: pd.Timestamp

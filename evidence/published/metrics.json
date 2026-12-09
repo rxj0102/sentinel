@@ -18,6 +18,12 @@
   "release": "Data-Release-2026.10",
   "signals": {
     "high52": {
+      "change_vs_before": {
+        "decline_annual": 0.0319998,
+        "p_one_sided": 0.306456,
+        "p_one_sided_holm": 0.875022,
+        "t": 0.50592
+      },
       "context_before_window": {
         "first_month": "1926-07",
         "mean_annual": 0.0659722,
@@ -63,6 +69,12 @@
       "verdict": "not confirmed"
     },
     "max_lottery": {
+      "change_vs_before": {
+        "decline_annual": 0.0298992,
+        "p_one_sided": 0.291674,
+        "p_one_sided_holm": 0.875022,
+        "t": 0.548501
+      },
       "context_before_window": {
         "first_month": "1926-02",
         "mean_annual": 0.057693,
@@ -108,6 +120,12 @@
       "verdict": "not confirmed"
     },
     "realized_skew": {
+      "change_vs_before": {
+        "decline_annual": -0.0204488,
+        "p_one_sided": 0.873259,
+        "p_one_sided_holm": 0.875022,
+        "t": -1.14193
+      },
       "context_before_window": {
         "first_month": "1926-02",
         "mean_annual": 0.00685648,
@@ -153,6 +171,12 @@
       "verdict": "not confirmed"
     },
     "reversal": {
+      "change_vs_before": {
+        "decline_annual": 0.106183,
+        "p_one_sided": 0.00967989,
+        "p_one_sided_holm": 0.0387196,
+        "t": 2.33853
+      },
       "context_before_window": {
         "first_month": "1926-02",
         "mean_annual": 0.0618201,
