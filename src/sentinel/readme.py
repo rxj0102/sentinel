@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -54,10 +55,17 @@ def survivorship(tables: dict[str, pd.DataFrame]) -> str:
         "",
         f"In {int(first['year'])}, {pct(first['missing_frac'], 0)} of index member days have no price "
         f"in the free source; by {int(last['year'])} it is still {pct(last['missing_frac'], 0)}. "
-        f"The rebuilt member count is {int(rec['members'].min())} to {int(rec['members'].max())} in "
-        f"every one of {len(rec)} months, against a target of 500 with a tolerance of 10, so "
-        f"{int((~rec['ok']).sum())} of {len(rec)} months fail the reconciliation. "
-        f"[FINDING src={QUALITY}/data_quality_coverage_by_year.csv]",
+        f"The rebuilt member count is {int(rec['members'].min())} to {int(rec['members'].max())} "
+        f"across {len(rec)} months, against a target of 500 with a tolerance of 10, so "
+        f"{int((~rec['ok'].astype(bool)).sum())} of {len(rec)} months fail the reconciliation. "
+        f"[FINDING src={QUALITY}/data_quality_member_count_reconciliation.csv]",
+        "",
+        "An earlier rebuild failed the reconciliation in every month. The change log records the "
+        "ticker in use on the day of each change and never records a rename, so companies that "
+        "joined under one ticker and later changed it (FB, now META, for example) stayed in the "
+        "rebuilt index years before they joined, and three tickers carried a stray table "
+        "character. The rename table in src/sentinel/data/universe.py fixes both, and every "
+        "number above comes from the rebuild with that fix.",
         "",
         f"What that does to a return: an equal-weight portfolio of the names that do have prices "
         f"earns {pct(base)} a year over the window. Charging the missing names a penalty of 5 or 15 "
@@ -109,6 +117,16 @@ def published(root: Path) -> str:
             else ""
         )
         + f"[FINDING src={METRICS}]",
+        "",
+        "Is the window lower than the years before it? Post hoc and descriptive, not part of "
+        "Amendment 3: the fall in the annual return since 2005, with the t-statistic of the "
+        "difference and the one-sided Holm p-value. "
+        + "; ".join(
+            f"{LABELS[n]} {pct(r['change_vs_before']['decline_annual'])} "
+            f"(t {r['change_vs_before']['t']:.2f}, p {r['change_vs_before']['p_one_sided_holm']:.2f})"
+            for n, r in m["signals"].items()
+        )
+        + f". [FINDING src={METRICS}]",
     ]
     lines += [
         "",
@@ -154,9 +172,30 @@ def headline(root: Path, tables: dict[str, pd.DataFrame]) -> str:
         f"portfolios built from the full CRSP universe, {w['start']} to {w['end']}: {count} of the "
         f"{len(sig)} testable signals is confirmed and "
         f"{'none is contradicted' if not contradicted else str(len(contradicted)) + ' contradicted'}. "
-        f"{len(early)} of the {len(sig)} were statistically significant before 2005, so this "
-        f"is a premium that faded, not one that never existed. [FINDING src={METRICS}]"
+        f"{len(early)} of the {len(sig)} were statistically significant before 2005. "
+        f"{faded_sentence(sig, early)} [FINDING src={METRICS}]"
     )
+
+
+def faded_sentence(sig: dict[str, Any], early: list[str]) -> str:
+    """Which of the early significant premiums are significantly lower in the window."""
+    lower = [n for n in early if sig[n]["change_vs_before"]["p_one_sided_holm"] < 0.05]
+    rest = [n for n in early if n not in lower]
+    if not lower:
+        return (
+            "None of them is significantly lower since then, so the window cannot tell a premium "
+            "that faded from one that kept its earlier size."
+        )
+    named = ", ".join(LABELS[n].lower() for n in lower)
+    out = f"Only {named} is significantly lower since then"
+    if rest:
+        out += (
+            "; for the other "
+            + ("one" if len(rest) == 1 else str(len(rest)))
+            + ", the window is too short to tell a premium that faded from one that kept its "
+            "earlier size"
+        )
+    return out + "."
 
 
 def fill(text: str, name: str, body: str) -> str:

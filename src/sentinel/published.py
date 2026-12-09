@@ -193,6 +193,27 @@ def run(
         half = 0.5 * r["context_before_window"]["mean_monthly"]
         r["power_half_pre_window"] = float(norm.sf(norm.ppf(1 - ALPHA) - half / se))
 
+    # Change since the window began, descriptive and post hoc (not part of Amendment 3): is the
+    # window mean lower than the mean before it? Difference of means with independent Newey-West
+    # standard errors, one-sided p-values Holm-adjusted across the four signals. Without this,
+    # a premium that is not significant in the window could be read as one that faded, when the
+    # window may be too short to tell a faded premium from one that kept its earlier size.
+    decline_p = []
+    for name, (acronym, _) in MAPPING.items():
+        pre = before(series(df, PRIMARY, acronym)).dropna().to_numpy(dtype=np.float64)
+        post = dev_series[name].dropna().to_numpy(dtype=np.float64)
+        se = float(np.hypot(pre.mean() / newey_west_t(pre), post.mean() / newey_west_t(post)))
+        drop = float(pre.mean() - post.mean())
+        t_drop = drop / se
+        signals[name]["change_vs_before"] = {
+            "decline_annual": drop * 12.0,
+            "t": t_drop,
+            "p_one_sided": float(norm.sf(t_drop)),
+        }
+        decline_p.append(float(norm.sf(t_drop)))
+    for n, a in zip(names, holm_adjust(decline_p), strict=True):
+        signals[n]["change_vs_before"]["p_one_sided_holm"] = float(a)
+
     comp = pd.concat(dev_series, axis=1).dropna().mean(axis=1)
     composite = describe(comp)
     composite["verdict"] = verdict(
