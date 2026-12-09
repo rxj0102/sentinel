@@ -35,7 +35,7 @@ An earlier rebuild failed the reconciliation in every month. The change log reco
 What that does to a return: an equal-weight portfolio of the names that do have prices earns 12.7% a year over the window. Charging the missing names a penalty of 5 or 15 percent a year, two assumptions that bracket the problem and are not estimates, lowers it to 11.3% or 8.7%. The spread between those is larger than the premium any signal here is expected to earn. [FINDING src=evidence/data_quality/data_quality_survivorship_sensitivity.csv]
 <!-- survivorship:end -->
 
-This is why the repository has a REAL-DATA GATE (docs/REAL_DATA_GATE.md): no stock-level signal result may be cited until the rebuilt universe passes these checks. It was written before the first rebuild, and the first rebuild failed it. With the rename fix the membership count now reconciles, but the coverage hole above remains, and the gate stays open until the sponsor decides otherwise. The stock-level engine below is validated on a synthetic market only.
+This is why the repository has a REAL-DATA GATE (docs/REAL_DATA_GATE.md): no stock-level signal result may be cited until the rebuilt universe passes these checks. It was written before the first rebuild, and the first rebuild failed it. With the rename fix the membership count now reconciles, so a third condition was added before any stock-level result was looked at: at most 5 percent of member days without a price in every year. No year meets it, and the gate stays open. The stock-level engine below is validated on a synthetic market only.
 
 ## Finding 2: the locked signs on published portfolios
 
